@@ -1186,6 +1186,42 @@ const ARTPOS={"scroll_tl": {"l": 0.0, "t": 0.0, "w": 53.95, "h": 16.23}, "scroll
         .join("");
     }
 
+    /* Auto-expand: if a guest stays on the Haldi card for 2 seconds, it opens full screen (only once).
+       Swiping to the other events, closing and Back work exactly as they do after a tap. */
+    function initAutoExpandHaldi() {
+      const carousel = document.getElementById("celebrations-carousel");
+      const haldiCard = carousel && carousel.querySelector(".snap-item");
+      if (!haldiCard) return;
+      let timer = null;
+      let done = false;
+      const cancel = () => {
+        clearTimeout(timer);
+        timer = null;
+      };
+      const obs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (done) return;
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+              if (timer) return;
+              timer = setTimeout(() => {
+                timer = null;
+                if (done || modalOpen || document.getElementById("open-gate")) return;
+                done = true;
+                obs.disconnect();
+                openCelebrationModal("haldi");
+              }, 2000);
+            } else {
+              // scrolled away or swiped to another event before 2 seconds
+              cancel();
+            }
+          });
+        },
+        { threshold: [0, 0.6, 1] }
+      );
+      obs.observe(haldiCard);
+    }
+
     let modalOpen = false;
     const MODAL_HASH = "event-view";
 
@@ -1422,6 +1458,7 @@ const ARTPOS={"scroll_tl": {"l": 0.0, "t": 0.0, "w": 53.95, "h": 16.23}, "scroll
       initCarouselDots("prewedding-carousel", "prewedding-dots");
       initScrollAutoOpen();
       initSlowArt();
+      initAutoExpandHaldi();
       initScrollReveal();
     });
   </script>
